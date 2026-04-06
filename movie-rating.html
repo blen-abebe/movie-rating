@@ -1,0 +1,1217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CineMood | Weather-Based Movie Finder</title>
+  <style>
+    :root {
+      --bg: #0b0b12;
+      --panel: rgba(255, 255, 255, 0.06);
+      --border: rgba(255, 255, 255, 0.12);
+      --text: #f5f2eb;
+      --muted: #b9b3a8;
+      --gold: #d6a756;
+      --rose: #c2717d;
+      --shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+      --radius: 22px;
+      --max: 1200px;
+      --danger: #ffb0b9;
+      --success: #b8e6c2;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Georgia, "Times New Roman", serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, rgba(194, 113, 125, 0.18), transparent 28%),
+        radial-gradient(circle at top right, rgba(214, 167, 86, 0.18), transparent 30%),
+        linear-gradient(180deg, #11111a 0%, #0b0b12 45%, #07070d 100%);
+      letter-spacing: 0.01em;
+    }
+
+    img {
+      max-width: 100%;
+      display: block;
+    }
+
+    button,
+    input,
+    select {
+      font: inherit;
+    }
+
+    .shell {
+      width: min(var(--max), calc(100% - 2rem));
+      margin: 0 auto;
+    }
+
+    .hero {
+      padding: 2.5rem 0 2rem;
+    }
+
+    .hero-card {
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.03));
+      border: 1px solid var(--border);
+      border-radius: calc(var(--radius) + 8px);
+      padding: 2rem;
+      box-shadow: var(--shadow);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero-card::before {
+      content: "";
+      position: absolute;
+      inset: auto -10% -30% auto;
+      width: 280px;
+      height: 280px;
+      background: radial-gradient(circle, rgba(214, 167, 86, 0.2), transparent 70%);
+      pointer-events: none;
+    }
+
+    .eyebrow {
+      text-transform: uppercase;
+      font-size: 0.78rem;
+      letter-spacing: 0.24em;
+      color: var(--gold);
+      margin: 0 0 1rem;
+    }
+
+    h1,
+    h2,
+    h3 {
+      margin: 0;
+      font-weight: 600;
+      line-height: 1.05;
+    }
+
+    h1 {
+      font-size: clamp(2.6rem, 5vw, 5rem);
+      max-width: 11ch;
+    }
+
+    .hero-copy {
+      max-width: 62ch;
+      color: var(--muted);
+      font-size: 1.05rem;
+      line-height: 1.7;
+      margin: 1rem 0 1.5rem;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.2fr 0.8fr;
+      gap: 1.5rem;
+      align-items: start;
+    }
+
+    .controls,
+    .weather-card,
+    .section-card,
+    .spotlight,
+    .ratings-card,
+    .startup-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(12px);
+    }
+
+    .controls {
+      padding: 1rem;
+      display: grid;
+      gap: 0.85rem;
+    }
+
+    .control-row {
+      display: flex;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .field {
+      flex: 1 1 240px;
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+    }
+
+    label {
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--muted);
+    }
+
+    input,
+    select {
+      width: 100%;
+      padding: 0.9rem 1rem;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+      outline: none;
+    }
+
+    option {
+      color: #121018;
+    }
+
+    input::placeholder {
+      color: #a39b90;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 999px;
+      padding: 0.95rem 1.15rem;
+      cursor: pointer;
+      transition: transform 0.2s ease, opacity 0.2s ease, background 0.2s ease;
+      color: #16110b;
+      background: linear-gradient(135deg, #f1c984, #d6a756);
+      font-weight: 600;
+      letter-spacing: 0.03em;
+    }
+
+    .btn:hover,
+    .btn:focus-visible {
+      transform: translateY(-1px);
+      opacity: 0.96;
+    }
+
+    .btn.secondary {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .btn.ghost {
+      background: transparent;
+      color: var(--text);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+    }
+
+    .weather-card,
+    .startup-card {
+      padding: 1.25rem;
+      min-height: 100%;
+      display: grid;
+      gap: 1rem;
+    }
+
+    .weather-chip,
+    .status-chip {
+      display: inline-flex;
+      align-items: center;
+      width: fit-content;
+      padding: 0.45rem 0.8rem;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--gold);
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+    }
+
+    .weather-main {
+      display: flex;
+      justify-content: space-between;
+      gap: 1rem;
+      align-items: end;
+    }
+
+    .temp {
+      font-size: clamp(2.4rem, 5vw, 3.6rem);
+    }
+
+    .status-bar {
+      margin-top: 1.25rem;
+      min-height: 1.7rem;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .status-bar.error {
+      color: var(--danger);
+    }
+
+    .status-bar.success {
+      color: var(--success);
+    }
+
+    .hint {
+      color: var(--muted);
+      line-height: 1.65;
+      font-size: 0.95rem;
+    }
+
+    code {
+      background: rgba(255,255,255,0.08);
+      padding: 0.15rem 0.35rem;
+      border-radius: 8px;
+    }
+
+    main {
+      padding: 0 0 3rem;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 1.45fr 0.75fr;
+      gap: 1.5rem;
+      align-items: start;
+    }
+
+    .section-card,
+    .spotlight,
+    .ratings-card {
+      padding: 1.2rem;
+    }
+
+    .section-heading {
+      display: flex;
+      justify-content: space-between;
+      gap: 1rem;
+      align-items: center;
+      margin-bottom: 1rem;
+    }
+
+    .section-subtitle {
+      margin-top: 0.45rem;
+      color: var(--muted);
+      line-height: 1.6;
+      font-size: 0.95rem;
+    }
+
+    .movie-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1rem;
+    }
+
+    .movie-card {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.03));
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 18px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      min-height: 100%;
+    }
+
+    .poster-wrap {
+      aspect-ratio: 2 / 3;
+      background: linear-gradient(135deg, rgba(214, 167, 86, 0.18), rgba(194, 113, 125, 0.18));
+    }
+
+    .poster-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .movie-body {
+      padding: 1rem;
+      display: grid;
+      gap: 0.8rem;
+      flex: 1;
+    }
+
+    .movie-meta {
+      display: flex;
+      justify-content: space-between;
+      gap: 0.75rem;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .movie-title {
+      font-size: 1.18rem;
+      line-height: 1.2;
+    }
+
+    .overview {
+      color: var(--muted);
+      font-size: 0.94rem;
+      line-height: 1.6;
+    }
+
+    .tags {
+      display: flex;
+      gap: 0.45rem;
+      flex-wrap: wrap;
+    }
+
+    .tag {
+      padding: 0.35rem 0.65rem;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--muted);
+    }
+
+    .actions {
+      display: flex;
+      gap: 0.55rem;
+      flex-wrap: wrap;
+      margin-top: auto;
+    }
+
+    .star-row {
+      display: flex;
+      gap: 0.15rem;
+      flex-wrap: wrap;
+    }
+
+    .star {
+      border: none;
+      background: transparent;
+      color: #796c59;
+      font-size: 1.15rem;
+      padding: 0.15rem;
+      cursor: pointer;
+      line-height: 1;
+    }
+
+    .star.active {
+      color: var(--gold);
+    }
+
+    .spotlight {
+      position: sticky;
+      top: 1rem;
+      display: grid;
+      gap: 1rem;
+    }
+
+    .mini-list {
+      display: grid;
+      gap: 0.8rem;
+    }
+
+    .mini-item {
+      display: flex;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.75rem 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .mini-item:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .muted {
+      color: var(--muted);
+    }
+
+    .empty {
+      padding: 1.3rem;
+      border: 1px dashed rgba(255, 255, 255, 0.14);
+      border-radius: 16px;
+      color: var(--muted);
+      line-height: 1.6;
+      text-align: center;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    footer {
+      padding: 0 0 2rem;
+      color: var(--muted);
+      text-align: center;
+      font-size: 0.9rem;
+    }
+
+    @media (max-width: 980px) {
+      .hero-grid,
+      .layout {
+        grid-template-columns: 1fr;
+      }
+
+      .spotlight {
+        position: static;
+      }
+    }
+
+    @media (max-width: 620px) {
+      .hero-card,
+      .section-card,
+      .spotlight,
+      .ratings-card,
+      .controls,
+      .weather-card,
+      .startup-card {
+        padding: 1rem;
+      }
+
+      .movie-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .weather-main,
+      .section-heading {
+        flex-direction: column;
+        align-items: start;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <div class="shell hero-card">
+      <p class="eyebrow">weather x cinema x personal ratings</p>
+      <div class="hero-grid">
+        <section>
+          <h1>CineMood</h1>
+          <p class="hero-copy">
+            A moody little movie app that uses your location and tonight’s weather to build a better watchlist.
+            Search for any title, get atmosphere-based recommendations, and save your own ratings so the homepage starts to feel like yours.
+          </p>
+
+          <div class="controls" aria-label="Movie finder controls">
+            <div class="control-row">
+              <button class="btn" id="useLocationBtn" type="button">Use My Location</button>
+              <button class="btn secondary" id="surpriseBtn" type="button">Surprise Me</button>
+              <button class="btn ghost" id="clearRatingsBtn" type="button">Clear Saved Ratings</button>
+            </div>
+
+            <div class="control-row">
+              <div class="field">
+                <label for="cityInput">City fallback</label>
+                <input id="cityInput" type="text" placeholder="Try St. Louis, Chicago, or New York">
+              </div>
+              <div class="field">
+                <label for="genreSelect">Manual mood</label>
+                <select id="genreSelect">
+                  <option value="">Let weather decide</option>
+                  <option value="35">Comedy</option>
+                  <option value="18">Drama</option>
+                  <option value="10749">Romance</option>
+                  <option value="27">Horror</option>
+                  <option value="53">Thriller</option>
+                  <option value="878">Science Fiction</option>
+                  <option value="16">Animation</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="searchInput">Search by title</label>
+                <input id="searchInput" type="text" placeholder="Search for a movie you already love">
+              </div>
+            </div>
+
+            <div class="control-row">
+              <button class="btn secondary" id="searchBtn" type="button">Search Title</button>
+              <button class="btn secondary" id="cityBtn" type="button">Use City</button>
+            </div>
+          </div>
+
+          <div id="statusBar" class="status-bar" aria-live="polite"></div>
+        </section>
+
+        <aside class="weather-card" aria-label="Weather summary">
+          <span class="weather-chip">Tonight's mood board</span>
+          <div>
+            <p class="muted" id="weatherLocation">No location yet</p>
+            <div class="weather-main">
+              <div>
+                <div class="temp" id="weatherTemp">--°</div>
+                <p class="muted" id="weatherSummary">Click “Use My Location” or type a city to start.</p>
+              </div>
+              <div>
+                <p class="muted">Mapped genre</p>
+                <h3 id="weatherGenre">Waiting…</h3>
+              </div>
+            </div>
+          </div>
+          <div>
+            <p class="muted" id="weatherReason">
+              We use weather to set the tone: stormy nights lean thriller, sunshine leans comedy, cold evenings lean drama.
+            </p>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="shell layout">
+      <section class="section-card">
+        <div class="section-heading">
+          <div>
+            <h2 id="resultsTitle">Recommended for the weather</h2>
+            <p class="section-subtitle" id="resultsSubtitle">
+              Start with your location or a city and CineMood will build a watchlist that fits the atmosphere.
+            </p>
+          </div>
+        </div>
+
+        <section class="startup-card" id="startupCard">
+          <span class="status-chip">important setup</span>
+          <div class="hint">
+            <strong>This file now works immediately for weather, city lookup, saved ratings, and UI interactions.</strong><br>
+            To make the movie search and movie recommendations load real posters and titles, replace
+            <code>YOUR_TMDB_API_KEY</code> below with your own TMDb key.
+          </div>
+          <div class="hint">
+            In VS Code, run it with <strong>Live Server</strong>. Geolocation usually needs permission and a secure context.
+          </div>
+        </section>
+
+        <div id="movieGrid" class="movie-grid" aria-live="polite" style="margin-top: 1rem;">
+          <div class="empty">
+            No movies yet. Start with your location, type a city, or search for a title.
+          </div>
+        </div>
+      </section>
+
+      <aside class="spotlight">
+        <section class="ratings-card">
+          <h2>Your saved ratings</h2>
+          <p class="section-subtitle">
+            Ratings stay on your device, so this app gradually becomes your own little movie journal.
+          </p>
+          <div id="ratingsList" class="mini-list"></div>
+        </section>
+
+        <section class="ratings-card">
+          <h2>How this project meets the brief</h2>
+          <div class="mini-list">
+            <div class="mini-item">
+              <div>
+                <strong>Browser API</strong>
+                <div class="muted">Geolocation for local weather</div>
+              </div>
+            </div>
+            <div class="mini-item">
+              <div>
+                <strong>Data API</strong>
+                <div class="muted">Open-Meteo for forecast and city lookup</div>
+              </div>
+            </div>
+            <div class="mini-item">
+              <div>
+                <strong>Data API</strong>
+                <div class="muted">TMDb for movie search and discovery</div>
+              </div>
+            </div>
+            <div class="mini-item">
+              <div>
+                <strong>Browser API</strong>
+                <div class="muted">localStorage for saved ratings</div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </aside>
+    </div>
+  </main>
+
+  <footer>
+    Designed to feel like a late-night cinema journal, not a generic movie database clone.
+  </footer>
+
+  <script>
+    const TMDB_API_KEY = "f4935a21f81b29683d92665067910678";
+    const TMDB_IMAGE_BASE = "https://image.tmdb.org/t/p/w500";
+    const FALLBACK_POSTER = "https://placehold.co/500x750/1a1620/f5f2eb?text=No+Poster";
+    const RATINGS_KEY = "cinemood-ratings";
+
+    const state = {
+      ratings: loadRatings(),
+      lastWeatherGenre: "18",
+      lastWeatherLabel: "Drama",
+      lastLocationName: null
+    };
+
+    const elements = {
+      statusBar: document.getElementById("statusBar"),
+      cityInput: document.getElementById("cityInput"),
+      searchInput: document.getElementById("searchInput"),
+      genreSelect: document.getElementById("genreSelect"),
+      movieGrid: document.getElementById("movieGrid"),
+      ratingsList: document.getElementById("ratingsList"),
+      resultsTitle: document.getElementById("resultsTitle"),
+      resultsSubtitle: document.getElementById("resultsSubtitle"),
+      weatherLocation: document.getElementById("weatherLocation"),
+      weatherTemp: document.getElementById("weatherTemp"),
+      weatherSummary: document.getElementById("weatherSummary"),
+      weatherGenre: document.getElementById("weatherGenre"),
+      weatherReason: document.getElementById("weatherReason"),
+      useLocationBtn: document.getElementById("useLocationBtn"),
+      surpriseBtn: document.getElementById("surpriseBtn"),
+      clearRatingsBtn: document.getElementById("clearRatingsBtn"),
+      cityBtn: document.getElementById("cityBtn"),
+      searchBtn: document.getElementById("searchBtn"),
+      startupCard: document.getElementById("startupCard")
+    };
+
+    elements.useLocationBtn.addEventListener("click", useMyLocation);
+    elements.cityBtn.addEventListener("click", handleCityLookup);
+    elements.searchBtn.addEventListener("click", handleSearch);
+    elements.surpriseBtn.addEventListener("click", handleSurprise);
+    elements.clearRatingsBtn.addEventListener("click", clearRatings);
+
+    elements.searchInput.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") handleSearch();
+    });
+
+    elements.cityInput.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") handleCityLookup();
+    });
+
+    renderRatings();
+    showStarterCards();
+    setStatus("App loaded. City search and saved ratings are ready.", false, true);
+
+    function hasTmdbKey() {
+      return TMDB_API_KEY && TMDB_API_KEY !== "YOUR_TMDB_API_KEY";
+    }
+
+    function showStarterCards() {
+      const starterMovies = [
+        {
+          id: "starter-1",
+          title: "Your movie results will appear here",
+          release_date: "2026",
+          vote_average: 0,
+          overview: "The layout is working. Add your TMDb key and the cards will switch to real movies automatically.",
+          poster_path: null
+        },
+        {
+          id: "starter-2",
+          title: "Weather and city lookup already work",
+          release_date: "2026",
+          vote_average: 0,
+          overview: "Type a city and click Use City. The weather panel and mood mapping will update even before you add the movie key.",
+          poster_path: null
+        },
+        {
+          id: "starter-3",
+          title: "Ratings save in your browser",
+          release_date: "2026",
+          vote_average: 0,
+          overview: "Click the stars on any card. That proves the localStorage browser API is functioning.",
+          poster_path: null
+        }
+      ];
+
+      renderMovies(starterMovies);
+    }
+
+    async function useMyLocation() {
+      if (!navigator.geolocation) {
+        setStatus("Your browser does not support geolocation. Try typing a city instead.", true);
+        return;
+      }
+
+      setStatus("Checking your location for tonight’s movie mood...");
+
+      navigator.geolocation.getCurrentPosition(
+        async (position) => {
+          try {
+            const { latitude, longitude } = position.coords;
+            const weatherData = await getWeather(latitude, longitude);
+            updateWeatherPanel(weatherData, `Lat ${latitude.toFixed(2)}, Lon ${longitude.toFixed(2)}`);
+
+            const manualGenre = elements.genreSelect.value;
+            const genreToUse = manualGenre || state.lastWeatherGenre;
+
+            if (!hasTmdbKey()) {
+              elements.resultsTitle.textContent = "Weather loaded. Add your TMDb key for real movie results.";
+              elements.resultsSubtitle.textContent = `Your local weather mapped to ${getGenreLabel(genreToUse)}. The movie layer is waiting for your key.`;
+              setStatus("Weather worked. Add your TMDb key to load real movie recommendations.", true);
+              return;
+            }
+
+            const movies = await discoverMovies(genreToUse);
+            renderMovies(movies);
+            elements.resultsTitle.textContent = manualGenre ? "Manual mood picks" : "Recommended for tonight's weather";
+            elements.resultsSubtitle.textContent = manualGenre
+              ? `You overrode the weather and asked for ${getGenreLabel(manualGenre)}.`
+              : `Your local weather pushed CineMood toward ${state.lastWeatherLabel}.`;
+
+            setStatus("Loaded recommendations from your location.", false, true);
+          } catch (error) {
+            console.error(error);
+            setStatus("Something went wrong while loading weather-based movies. Try again in a moment.", true);
+          }
+        },
+        (error) => {
+          if (error.code === 1) {
+            setStatus("Location access was denied. Type a city instead so CineMood can still work.", true);
+            return;
+          }
+          setStatus("I couldn’t get your location right now. Try again or use a city instead.", true);
+        },
+        {
+          enableHighAccuracy: false,
+          timeout: 10000,
+          maximumAge: 600000
+        }
+      );
+    }
+
+    async function handleCityLookup() {
+      const city = elements.cityInput.value.trim();
+
+      if (!city) {
+        setStatus("Enter a city first so I can fetch its weather.", true);
+        return;
+      }
+
+      try {
+        setStatus(`Looking up ${city}...`);
+        const place = await geocodeCity(city);
+        const weatherData = await getWeather(place.latitude, place.longitude);
+        updateWeatherPanel(weatherData, `${place.name}${place.country ? `, ${place.country}` : ""}`);
+
+        const manualGenre = elements.genreSelect.value;
+        const genreToUse = manualGenre || state.lastWeatherGenre;
+
+        if (!hasTmdbKey()) {
+          elements.resultsTitle.textContent = `Weather loaded for ${place.name}`;
+          elements.resultsSubtitle.textContent = `The app mapped ${place.name} to ${getGenreLabel(genreToUse)}. Add your TMDb key for real movie results.`;
+          setStatus(`City weather worked for ${place.name}. Add your TMDb key for movie results.`, true);
+          return;
+        }
+
+        const movies = await discoverMovies(genreToUse);
+        renderMovies(movies);
+        elements.resultsTitle.textContent = manualGenre ? "Manual mood picks" : `Movie weather for ${place.name}`;
+        elements.resultsSubtitle.textContent = manualGenre
+          ? `You chose ${getGenreLabel(manualGenre)} instead of the weather-based suggestion.`
+          : `${place.name} currently feels like a ${state.lastWeatherLabel} kind of movie night.`;
+
+        setStatus(`Loaded the mood board for ${place.name}.`, false, true);
+      } catch (error) {
+        console.error(error);
+        setStatus("I couldn’t find that city or load its weather right now. Try another city name.", true);
+      }
+    }
+
+    async function handleSearch() {
+      const query = elements.searchInput.value.trim();
+
+      if (!query) {
+        setStatus("Type a movie title first.", true);
+        return;
+      }
+
+      if (!hasTmdbKey()) {
+        setStatus("Add your TMDb key first. Search cannot pull real movies until that one line is filled in.", true);
+        return;
+      }
+
+      try {
+        setStatus(`Searching for “${query}”...`);
+        const movies = await searchMovies(query);
+        renderMovies(movies);
+        elements.resultsTitle.textContent = `Search results for “${query}”`;
+        elements.resultsSubtitle.textContent = "Use the stars on any card to keep your own ratings saved locally in the browser.";
+        setStatus(`Found ${movies.length} result${movies.length === 1 ? "" : "s"}.`, false, true);
+      } catch (error) {
+        console.error(error);
+        setStatus("Movie search is having a moment. Check your TMDb key and try again.", true);
+      }
+    }
+
+    async function handleSurprise() {
+      const fallbackGenres = [35, 18, 53, 878, 10749, 27, 16];
+      const selectedGenre = elements.genreSelect.value || state.lastWeatherGenre || String(fallbackGenres[Math.floor(Math.random() * fallbackGenres.length)]);
+
+      if (!hasTmdbKey()) {
+        elements.resultsTitle.textContent = "Surprise mood selected";
+        elements.resultsSubtitle.textContent = `The app picked ${getGenreLabel(selectedGenre)}. Add your TMDb key for real surprise movie cards.`;
+        setStatus("Surprise mood worked. Add your TMDb key to fetch real movies.", true);
+        return;
+      }
+
+      try {
+        setStatus("Pulling a surprise lineup...");
+        const movies = await discoverMovies(selectedGenre, Math.floor(Math.random() * 3) + 1);
+        renderMovies(movies);
+        elements.resultsTitle.textContent = "Surprise me lineup";
+        elements.resultsSubtitle.textContent = `A quick pull from ${getGenreLabel(selectedGenre)} to keep the app playful.`;
+        setStatus("Fresh lineup loaded.", false, true);
+      } catch (error) {
+        console.error(error);
+        setStatus("Could not load a surprise lineup right now.", true);
+      }
+    }
+
+    async function geocodeCity(city) {
+      const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1&language=en&format=json`;
+      const response = await fetch(url);
+
+      if (!response.ok) {
+        throw new Error("Geocoding request failed.");
+      }
+
+      const data = await response.json();
+      if (!data.results || !data.results.length) {
+        throw new Error("No matching city found.");
+      }
+
+      return data.results[0];
+    }
+
+    async function getWeather(latitude, longitude) {
+      const url = `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,weather_code,is_day&temperature_unit=fahrenheit`;
+      const response = await fetch(url);
+
+      if (!response.ok) {
+        throw new Error("Weather request failed.");
+      }
+
+      const data = await response.json();
+      if (!data.current) {
+        throw new Error("Weather data missing.");
+      }
+
+      return data.current;
+    }
+
+    async function searchMovies(query) {
+      const url = `https://api.themoviedb.org/3/search/movie?api_key=${TMDB_API_KEY}&query=${encodeURIComponent(query)}&include_adult=false&language=en-US&page=1`;
+      const response = await fetch(url);
+
+      if (!response.ok) {
+        throw new Error("TMDb search failed.");
+      }
+
+      const data = await response.json();
+      return (data.results || []).slice(0, 12);
+    }
+
+    async function discoverMovies(genreId, page = 1) {
+      const url = `https://api.themoviedb.org/3/discover/movie?api_key=${TMDB_API_KEY}&include_adult=false&include_video=false&language=en-US&page=${page}&sort_by=vote_average.desc&vote_count.gte=250&with_genres=${genreId}`;
+      const response = await fetch(url);
+
+      if (!response.ok) {
+        throw new Error("TMDb discover failed.");
+      }
+
+      const data = await response.json();
+      return (data.results || []).slice(0, 12);
+    }
+
+    function renderMovies(movies) {
+      if (!movies.length) {
+        elements.movieGrid.innerHTML = `
+          <div class="empty">
+            No movies matched that search. Try a different title or change the mood.
+          </div>
+        `;
+        return;
+      }
+
+      elements.movieGrid.innerHTML = movies.map((movie) => createMovieCard(movie)).join("");
+      attachCardListeners();
+    }
+
+    function createMovieCard(movie) {
+      const savedRating = state.ratings[movie.id]?.rating || 0;
+      const posterUrl = movie.poster_path ? `${TMDB_IMAGE_BASE}${movie.poster_path}` : FALLBACK_POSTER;
+      const year = movie.release_date ? String(movie.release_date).slice(0, 4) : "Unknown";
+      const score = typeof movie.vote_average === "number" ? movie.vote_average.toFixed(1) : "--";
+      const overview = movie.overview ? truncate(movie.overview, 125) : "No synopsis available yet.";
+
+      return `
+        <article class="movie-card">
+          <div class="poster-wrap">
+            <img src="${posterUrl}" alt="Poster for ${escapeHtml(movie.title)}">
+          </div>
+          <div class="movie-body">
+            <div>
+              <div class="movie-meta">
+                <span>${year}</span>
+                <span>${score === "0.0" ? "Demo card" : `TMDb ${score}`}</span>
+              </div>
+              <h3 class="movie-title">${escapeHtml(movie.title)}</h3>
+            </div>
+
+            <p class="overview">${escapeHtml(overview)}</p>
+
+            <div class="tags">
+              <span class="tag">movie</span>
+              <span class="tag">personal rating enabled</span>
+            </div>
+
+            <div>
+              <span class="sr-only">Rate ${escapeHtml(movie.title)}</span>
+              <div class="star-row" data-movie-id="${movie.id}" data-movie-title="${escapeAttribute(movie.title)}">
+                ${[1, 2, 3, 4, 5].map((value) => `
+                  <button class="star ${value <= savedRating ? "active" : ""}" type="button" data-value="${value}" aria-label="Rate ${escapeAttribute(movie.title)} ${value} out of 5 stars">★</button>
+                `).join("")}
+              </div>
+            </div>
+
+            <div class="actions">
+              <button class="btn secondary quick-search-btn" type="button" data-title="${escapeAttribute(movie.title)}">Find Similar Vibes</button>
+            </div>
+          </div>
+        </article>
+      `;
+    }
+
+    function renderRatings() {
+      const entries = Object.entries(state.ratings)
+        .map(([id, value]) => ({ id, ...value }))
+        .sort((a, b) => b.savedAt - a.savedAt);
+
+      if (!entries.length) {
+        elements.ratingsList.innerHTML = `
+          <div class="empty">
+            You have not rated anything yet. Use the stars on any movie card and your ratings will stay saved in this browser.
+          </div>
+        `;
+        return;
+      }
+
+      elements.ratingsList.innerHTML = entries.map((item) => `
+        <div class="mini-item">
+          <div>
+            <strong>${escapeHtml(item.title)}</strong>
+            <div class="muted">${"★".repeat(item.rating)}${"☆".repeat(5 - item.rating)}</div>
+          </div>
+          <button class="btn ghost remove-rating-btn" type="button" data-remove-id="${item.id}">Remove</button>
+        </div>
+      `).join("");
+
+      document.querySelectorAll(".remove-rating-btn").forEach((button) => {
+        button.addEventListener("click", () => {
+          delete state.ratings[button.dataset.removeId];
+          persistRatings();
+          renderRatings();
+          refreshVisibleStarRows();
+          setStatus("Rating removed.", false, true);
+        });
+      });
+    }
+
+    function attachCardListeners() {
+      document.querySelectorAll(".star-row").forEach((row) => {
+        row.querySelectorAll(".star").forEach((starButton) => {
+          starButton.addEventListener("click", () => {
+            const movieId = row.dataset.movieId;
+            const movieTitle = row.dataset.movieTitle;
+            const rating = Number(starButton.dataset.value);
+
+            state.ratings[movieId] = {
+              title: movieTitle,
+              rating,
+              savedAt: Date.now()
+            };
+
+            persistRatings();
+            paintStars(row, rating);
+            renderRatings();
+            setStatus(`Saved ${movieTitle} as ${rating}/5 in your local ratings.`, false, true);
+          });
+        });
+      });
+
+      document.querySelectorAll(".quick-search-btn").forEach((button) => {
+        button.addEventListener("click", async () => {
+          elements.searchInput.value = button.dataset.title;
+          if (!hasTmdbKey()) {
+            setStatus("That button works, but you still need your TMDb key to search real movies.", true);
+            return;
+          }
+          await handleSearch();
+        });
+      });
+    }
+
+    function refreshVisibleStarRows() {
+      document.querySelectorAll(".star-row").forEach((row) => {
+        const movieId = row.dataset.movieId;
+        const savedRating = state.ratings[movieId]?.rating || 0;
+        paintStars(row, savedRating);
+      });
+    }
+
+    function paintStars(row, rating) {
+      row.querySelectorAll(".star").forEach((button) => {
+        const value = Number(button.dataset.value);
+        button.classList.toggle("active", value <= rating);
+      });
+    }
+
+    function updateWeatherPanel(currentWeather, locationName) {
+      const weatherInfo = mapWeatherToGenre(currentWeather.weather_code, currentWeather.temperature_2m, currentWeather.is_day);
+
+      state.lastWeatherGenre = weatherInfo.genreId;
+      state.lastWeatherLabel = weatherInfo.genreLabel;
+      state.lastLocationName = locationName;
+
+      elements.weatherLocation.textContent = locationName;
+      elements.weatherTemp.textContent = `${Math.round(currentWeather.temperature_2m)}°`;
+      elements.weatherSummary.textContent = weatherInfo.summary;
+      elements.weatherGenre.textContent = weatherInfo.genreLabel;
+      elements.weatherReason.textContent = weatherInfo.reason;
+    }
+
+    function mapWeatherToGenre(weatherCode, temperature, isDay) {
+      const stormCodes = [95, 96, 99];
+      const snowCodes = [71, 73, 75, 77, 85, 86];
+      const rainCodes = [51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82];
+      const fogCodes = [45, 48];
+      const clearCodes = [0, 1];
+      const cloudyCodes = [2, 3];
+
+      if (stormCodes.includes(weatherCode)) {
+        return {
+          genreId: "53",
+          genreLabel: "Thriller",
+          summary: "Stormy and dramatic outside.",
+          reason: "Thunderstorms make the night feel tense, so CineMood leans toward thrillers."
+        };
+      }
+
+      if (snowCodes.includes(weatherCode)) {
+        return {
+          genreId: "18",
+          genreLabel: "Drama",
+          summary: "Cold, quiet, and cinematic.",
+          reason: "Snowy weather feels introspective, so the app shifts toward drama."
+        };
+      }
+
+      if (rainCodes.includes(weatherCode)) {
+        return {
+          genreId: isDay ? "18" : "10749",
+          genreLabel: isDay ? "Drama" : "Romance",
+          summary: isDay ? "Rainy and reflective." : "Rainy and intimate.",
+          reason: isDay
+            ? "A rainy day pairs well with slower dramatic stories."
+            : "Rain at night gives the app a softer, more romantic mood."
+        };
+      }
+
+      if (fogCodes.includes(weatherCode)) {
+        return {
+          genreId: "27",
+          genreLabel: "Horror",
+          summary: "Low visibility, high suspense.",
+          reason: "Fog feels eerie, so CineMood nudges you toward horror."
+        };
+      }
+
+      if (clearCodes.includes(weatherCode) && temperature >= 72) {
+        return {
+          genreId: "35",
+          genreLabel: "Comedy",
+          summary: "Clear and bright outside.",
+          reason: "Warm, clear weather feels light, so the app serves comedy first."
+        };
+      }
+
+      if (cloudyCodes.includes(weatherCode) || temperature < 55) {
+        return {
+          genreId: "878",
+          genreLabel: "Science Fiction",
+          summary: "Cool and overcast.",
+          reason: "Gray skies make the app feel a little futuristic, so sci-fi gets the spotlight."
+        };
+      }
+
+      return {
+        genreId: "18",
+        genreLabel: "Drama",
+        summary: "Balanced movie-night weather.",
+        reason: "Nothing too extreme outside, so CineMood defaults to drama."
+      };
+    }
+
+    function getGenreLabel(genreId) {
+      const labels = {
+        "16": "Animation",
+        "18": "Drama",
+        "27": "Horror",
+        "35": "Comedy",
+        "53": "Thriller",
+        "878": "Science Fiction",
+        "10749": "Romance"
+      };
+
+      return labels[String(genreId)] || "Movies";
+    }
+
+    function setStatus(message, isError = false, isSuccess = false) {
+      elements.statusBar.textContent = message;
+      elements.statusBar.classList.remove("error", "success");
+
+      if (isError) elements.statusBar.classList.add("error");
+      if (isSuccess) elements.statusBar.classList.add("success");
+    }
+
+    function loadRatings() {
+      try {
+        const raw = localStorage.getItem(RATINGS_KEY);
+        return raw ? JSON.parse(raw) : {};
+      } catch (error) {
+        console.error("Could not load saved ratings.", error);
+        return {};
+      }
+    }
+
+    function persistRatings() {
+      localStorage.setItem(RATINGS_KEY, JSON.stringify(state.ratings));
+    }
+
+    function clearRatings() {
+      state.ratings = {};
+      persistRatings();
+      renderRatings();
+      refreshVisibleStarRows();
+      setStatus("Cleared your saved ratings from this browser.", false, true);
+    }
+
+    function truncate(text, maxLength) {
+      if (text.length <= maxLength) return text;
+      return `${text.slice(0, maxLength).trim()}...`;
+    }
+
+    function escapeHtml(text) {
+      return String(text)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#39;");
+    }
+
+    function escapeAttribute(text) {
+      return escapeHtml(text);
+    }
+  </script>
+</body>
+</html>
